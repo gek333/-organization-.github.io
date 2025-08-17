@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram-like Social Network</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #0088cc;
+            --secondary: #2a2f32;
+            --sidebar: #182229;
+            --chat-bg: #0d1418;
+            --message-self: #056162;
+            --message-other: #262d31;
+            --active-item: #323739;
+            --hover-item: #2d3134;
+            --text-primary: #e9edef;
+            --text-secondary: #8696a0;
+            --verified: #53bdeb;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            display: flex;
+            height: 100vh;
+            background-color: var(--secondary);
+            color: var(--text-primary);
+            overflow: hidden;
+        }
+        
+        /* Сайдбар */
+        .sidebar {
+            width: 360px;
+            background-color: var(--sidebar);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #30383d;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .sidebar-header {
+            padding: 15px 20px;
+            background-color: var(--secondary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #30383d;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .user-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff9500, #ff2e63);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .user-name {
+            font-weight: 500;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .verified-badge {
+            color: var(--verified);
+            font-size: 16px;
+        }
+        
+        .sidebar-icons {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .icon-btn:hover {
+            color: var(--text-primary);
+        }
+        
+        .search-container {
+            padding: 10px 15px;
+            background-color: var(--secondary);
+        }
+        
+        .search-box {
+            background-color: #202c33;
+            border-radius: 20px;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .search-box input {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            width: 100%;
+            font-size: 15px;
+            outline: none;
+        }
+        
+        .sidebar-content {
+            overflow-y: auto;
+            flex: 1;
+        }
+        
+        .sidebar-tabs {
+            display: flex;
+            border-bottom: 1px solid #30383d;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 15px 0;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        
+        .tab-btn.active {
+            color: var(--primary);
+        }
+        
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 3px;
+            background-color: var(--primary);
+            border-radius: 3px;
+        }
+        
+        .contact-list {
+            padding: 10px 0;
+        }
+        
+        .contact-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border-bottom: 1px solid #1f2c33;
+        }
+        
+        .contact-item:hover, .contact-item.active {
+            background-color: var(--hover-item);
+        }
+        
+        .contact-avatar {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+            color: white;
+        }
+        
+        .contact-info {
+            flex: 1;
+        }
+        
+        .contact-name {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+        
+        .contact-status {
+            font-size: 14px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .online-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #00af9c;
+            border-radius: 50%;
+        }
+        
+        /* Основной чат */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--chat-bg);
+            background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232d3a3f' fill-opacity='0.3'%3E%3Cpath d='M50 50c0-5.523 4.477-10 10-10s10 4.477 10 10-4.477 10-10 10c0 5.523-4.477 10-10 10s-10-4.477-10-10 4.477-10 10-10zM10 10c0-5.523 4.477-10 10-10s10 4.477 10 10-4.477 10-10 10c0 5.523-4.477 10-10 10S0 25.523 0 20s4.477-10 10-10zm10 8c4.418 0 8-3.582 8-8s-3.582-8-8-8-8 3.582-8 8 3.582 8 8 8zm40 40c4.418 0 8-3.582 8-8s-3.582-8-8-8-8 3.582-8 8 3.582 8 8 8z' /%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        
+        .chat-header {
+            padding: 15px 20px;
+            background-color: var(--secondary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #30383d;
+        }
+        
+        .chat-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .chat-actions {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .call-btn {
+            background: linear-gradient(135deg, #00a884, #008069);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .call-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 168, 132, 0.3);
+        }
+        
+        .messages-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            max-width: 65%;
+            padding: 12px 15px;
+            border-radius: 8px;
+            position: relative;
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message-self {
+            align-self: flex-end;
+            background-color: var(--message-self);
+            border-top-right-radius: 0;
+        }
+        
+        .message-other {
+            align-self: flex-start;
+            background-color: var(--message-other);
+            border-top-left-radius: 0;
+        }
+        
+        .message-sender {
+            font-weight: 500;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .message-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-align: right;
+            margin-top: 5px;
+        }
+        
+        .message-input-container {
+            padding: 15px 20px;
+            background-color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .message-input {
+            flex: 1;
+            background-color: #2a3942;
+            border: none;
+            border-radius: 20px;
+            padding: 12px 20px;
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+            resize: none;
+            height: 45px;
+            max-height: 150px;
+        }
+        
+        .input-actions {
+            display: flex;
+            gap: 15px;
+        }
+        
+        /* Панель владельца */
+        .owner-panel {
+            width: 360px;
+            background-color: var(--sidebar);
+            border-left: 1px solid #30383d;
+            padding: 20px;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+        
+        .owner-panel h2 {
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--verified);
+        }
+        
+        .panel-section {
+            margin-bottom: 30px;
+        }
+        
+        .panel-section h3 {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #30383d;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .user-verification {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .verification-item {
+            background-color: #2a3942;
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.2s;
+        }
+        
+        .verification-item:hover {
+            background-color: #303f48;
+            transform: translateY(-2px);
+        }
+        
+        .verification-info {
+            flex: 1;
+        }
+        
+        .verification-name {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 5px;
+        }
+        
+        .verification-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .verify-btn {
+            background: linear-gradient(135deg, var(--primary), #006a9e);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .verify-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0, 136, 204, 0.3);
+        }
+        
+        .reject-btn {
+            background: linear-gradient(135deg, #f15b5b, #d03a3a);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .reject-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(241, 91, 91, 0.3);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .stat-card {
+            background-color: #2a3942;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        
+        .stat-card:hover {
+            background-color: #303f48;
+            transform: translateY(-3px);
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 10px 0;
+            color: var(--primary);
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        
+        /* Анимации */
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 136, 204, 0.5); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 136, 204, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 136, 204, 0); }
+        }
+        
+        /* Адаптивность */
+        @media (max-width: 1200px) {
+            .sidebar {
+                width: 300px;
+            }
+            
+            .owner-panel {
+                width: 300px;
+            }
+        }
+        
+        @media (max-width: 992px) {
+            .owner-panel {
+                position: absolute;
+                right: -360px;
+                top: 0;
+                height: 100%;
+                z-index: 100;
+            }
+            
+            .owner-panel.active {
+                right: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Левый сайдбар -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="user-info">
+                <div class="user-avatar">A</div>
+                <div class="user-name">
+                    Александр
+                    <span class="verified-badge"><i class="fas fa-check-circle"></i></span>
+                </div>
+            </div>
+            <div class="sidebar-icons">
+                <button class="icon-btn"><i class="fas fa-comment-alt"></i></button>
+                <button class="icon-btn"><i class="fas fa-ellipsis-v"></i></button>
+            </div>
+        </div>
+        
+        <div class="search-container">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Поиск">
+            </div>
+        </div>
+        
+        <div class="sidebar-tabs">
+            <button class="tab-btn active">Чаты</button>
+            <button class="tab-btn">Контакты</button>
+            <button class="tab-btn">Группы</button>
+        </div>
+        
+        <div class="sidebar-content">
+            <div class="contact-list">
+                <div class="contact-item active">
+                    <div class="contact-avatar" style="background: linear-gradient(45deg, #3498db, #2ecc71);">М</div>
+                    <div class="contact-info">
+                        <div class="contact-name">
+                            Маркетинг команда
+                            <span class="verified-badge"><i class="fas fa-check-circle"></i></span>
+                        </div>
+                        <div class="contact-status">
+                            <div class="online-dot"></div>
+                            <span>Вы: Добро пожаловать в группу!</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="contact-item">
+                    <div class="contact-avatar" style="background: linear-gradient(45deg, #9b59b6, #e74c3c);">И</div>
+                    <div class="contact-info">
+                        <div class="contact-name">
+                            Ирина Смирнова
+                            <span class="verified-badge"><i class="fas fa-check-circle"></i></span>
+                        </div>
+                        <div class="contact-status">
+                            <div class="online-dot"></div>
+                            <span>Привет! Как дела?</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="contact-item">
+                    <div class="contact-avatar" style="background: linear-gradient(45deg, #e67e22, #f1c40f);">Д</div>
+                    <div class="contact-info">
+                        <div class="contact-name">Дмитрий Волков</div>
+                        <div class="contact-status">
+                            <span>В сети 2 часа назад</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="contact-item">
+                    <div class="contact-avatar" style="background: linear-gradient(45deg, #1abc9c, #3498db);">П</div>
+                    <div class="contact-info">
+                        <div class="contact-name">Проект "Старт"</div>
+                        <div class="contact-status">
+                            <span>Алексей: Сроки по проекту...</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="contact-item">
+                    <div class="contact-avatar" style="background: linear-gradient(45deg, #d35400, #c0392b);">К</div>
+                    <div class="contact-info">
+                        <div class="contact-name">Команда разработки</div>
+                        <div class="contact-status">
+                            <div class="online-dot"></div>
+                            <span>Сергей: Исправил баг #245</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Основной чат -->
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="chat-info">
+                <div class="user-avatar" style="background: linear-gradient(45deg, #3498db, #2ecc71);">М</div>
+                <div>
+                    <div class="user-name">
+                        Маркетинг команда
+                        <span class="verified-badge"><i class="fas fa-check-circle"></i></span>
+                    </div>
+                    <div class="contact-status">
+                        <div class="online-dot"></div>
+                        <span>в сети 15 участников</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-actions">
+                <button class="icon-btn"><i class="fas fa-search"></i></button>
+                <button class="icon-btn"><i class="fas fa-paperclip"></i></button>
+                <button class="call-btn pulse">
+                    <i class="fas fa-phone-alt"></i>
+                    Начать звонок
+                </button>
+            </div>
+        </div>
+        
+        <div class="messages-container">
+            <div class="message message-other">
+                <div class="message-sender">
+                    Ирина Смирнова
+                    <span class="verified-badge"><i class="fas fa-check-circle"></i></span>
+                </div>
+                <div class="message-text">
+                    Добро пожаловать в нашу новую группу по маркетингу! Здесь мы будем обсуждать все текущие проекты.
+                </div>
+                <div class="message-time">10:25</div>
+            </div>
+            
+            <div class="message message-self">
+                <div class="message-text">
+                    Отличная идея! Уже добавил несколько файлов с последними исследованиями рынка.
+                </div>
+                <div class="message-time">10:28</div>
+            </div>
+            
+            <div class="message message-other">
+                <div class="message-sender">
+                    Алексей Петров
+                </div>
+                <div class="message-text">
+                    Кстати, не забудьте про встречу завтра в 11:00. Будем обсуждать новую рекламную кампанию.
+                </div>
+                <div class="message-time">10:30</div>
+            </div>
+            
+            <div class="message message-other">
+                <div class="message-sender">
+                    Ольга Иванова
+                    <span class="verified-badge"><i class="fas fa-check-circle"></i></span>
+                </div>
+                <div class="message-text">
+                    Я подготовила презентацию, посмотрите пожалуйста до встречи. 
+                    <div style="margin-top: 10px; display: flex; gap: 10px;">
+                        <div style="width: 100px; height: 70px; background: linear-gradient(45deg, #9b59b6, #3498db); border-radius: 5px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-file-pdf" style="font-size: 24px;"></i>
+                        </div>
+                        <div>
+                            <div style="font-weight: 500;">Маркетинг_план.pdf</div>
+                            <div style="font-size: 12px; color: var(--text-secondary);">2.4 MB</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="message-time">10:32</div>
+            </div>
+            
+            <div class="message message-self">
+                <div class="message-text">
+                    Спасибо, Ольга! Очень полезный материал. Уже изучаю.
+                </div>
+                <div class="message-time">10:35</div>
+            </div>
+            
+            <div class="message message-other">
+                <div class="message-sender">
+                    Дмитрий Соколов
+                </div>
+                <div class="message-text">
+                    Предлагаю в четверг провести мозговой штурм по новым каналам продвижения. Кто сможет присоединиться?
+                </div>
+                <div class="message-time">10:40</div>
+            </div>
+        </div>
+        
+        <div class="message-input-container">
+            <div class="input-actions">
+                <button class="icon-btn"><i class="far fa-smile"></i></button>
+                <button class="icon-btn"><i class="fas fa-paperclip"></i></button>
+            </div>
+            
+            <textarea class="message-input" placeholder="Введите сообщение..."></textarea>
+            
+            <div class="input-actions">
+                <button class="icon-btn"><i class="fas fa-microphone"></i></button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Панель владельца -->
+    <div class="owner-panel" id="ownerPanel">
+        <h2><i class="fas fa-crown"></i> Панель владельца</h2>
+        
+        <div class="panel-section">
+            <h3><i class="fas fa-user-check"></i> Верификация аккаунтов</h3>
+            <div class="user-verification">
+                <div class="verification-item">
+                    <div class="contact-avatar" style="background: linear-gradient(45deg, #9b59b6, #e74c3c);">И</div>
+                    <div class="verification-info">
+                        <div class="verification-name">Ирина Смирнова</div>
+                        <div class="contact-status">Запрос на верификацию</div>
+                    </div>
+                    <div class="verification-actions">
+                        <button class="verify-btn">Подтвердить</button>
+                        <button class="reject-btn">Отклонить</button>
+                    </div>
+                </div>
+                
+                <div class="verification-item">
+                    <div class="contact-avatar" style="background: linear-gradient(45deg, #e67e22, #f1c40f);">Д</div>
+                    <div class="verification-info">
+                        <div class="verification-name">Дмитрий Волков</div>
+                        <div class="contact-status">Запрос на верификацию</div>
+                    </div>
+                    <div class="verification-actions">
+                        <button class="verify-btn">Подтвердить</button>
+                        <button class="reject-btn">Отклонить</button>
+                    </div>
+                </div>
+                
+                <div class="verification-item">
+                    <div class="contact-avatar" style="background: linear-gradient(45deg, #1abc9c, #3498db);">А</div>
+                    <div class="verification-info">
+                        <div class="verification-name">Александр Новиков</div>
+                        <div class="contact-status">Запрос на верификацию</div>
+                    </div>
+                    <div class="verification-actions">
+                        <button class="verify-btn">Подтвердить</button>
+                        <button class="reject-btn">Отклонить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="panel-section">
+            <h3><i class="fas fa-chart-line"></i> Статистика сети</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <i class="fas fa-users" style="font-size: 24px; color: var(--primary);"></i>
+                    <div class="stat-value">1,258</div>
+                    <div class="stat-label">Пользователей</div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-comments" style="font-size: 24px; color: var(--primary);"></i>
+                    <div class="stat-value">24,587</div>
+                    <div class="stat-label">Сообщений</div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-user-check" style="font-size: 24px; color: var(--primary);"></i>
+                    <div class="stat-value">427</div>
+                    <div class="stat-label">Верифицировано</div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-phone-alt" style="font-size: 24px; color: var(--primary);"></i>
+                    <div class="stat-value">3,215</div>
+                    <div class="stat-label">Звонков</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="panel-section">
+            <h3><i class="fas fa-user-shield"></i> Управление админами</h3>
+            <div class="user-verification">
+                <div class="verification-item">
+                    <div class="contact-avatar" style="background: linear-gradient(45deg, #3498db, #2ecc71);">М</div>
+                    <div class="verification-info">
+                        <div class="verification-name">
+                            Мария Иванова
+                            <span class="verified-badge"><i class="fas fa-check-circle"></i></span>
+                        </div>
+                        <div class="contact-status">Главный администратор</div>
+                    </div>
+                    <div class="verification-actions">
+                        <button class="reject-btn">Удалить</button>
+                    </div>
+                </div>
+                
+                <div class="verification-item">
+                    <div class="contact-avatar" style="background: linear-gradient(45deg, #d35400, #c0392b);">С</div>
+                    <div class="verification-info">
+                        <div class="verification-name">
+                            Сергей Петров
+                            <span class="verified-badge"><i class="fas fa-check-circle"></i></span>
+                        </div>
+                        <div class="contact-status">Администратор</div>
+                    </div>
+                    <div class="verification-actions">
+                        <button class="reject-btn">Удалить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Имитация отправки сообщения
+        document.querySelector('.message-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                const messageText = this.value.trim();
+                if (messageText) {
+                    const messagesContainer = document.querySelector('.messages-container');
+                    
+                    const newMessage = document.createElement('div');
+                    newMessage.className = 'message message-self';
+                    newMessage.innerHTML = `
+                        <div class="message-text">${messageText}</div>
+                        <div class="message-time">${getCurrentTime()}</div>
+                    `;
+                    
+                    messagesContainer.appendChild(newMessage);
+                    this.value = '';
+                    
+                    // Прокрутка вниз
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    
+                    // Анимация
+                    newMessage.style.opacity = 0;
+                    setTimeout(() => {
+                        newMessage.style.opacity = 1;
+                    }, 10);
+                }
+            }
+        });
+        
+        // Получение текущего времени
+        function getCurrentTime() {
+            const now = new Date();
+            return `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        }
+        
+        // Переключение чатов
+        document.querySelectorAll('.contact-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.contact-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Обновляем заголовок чата
+                const chatName = this.querySelector('.contact-name').textContent;
+                document.querySelector('.chat-info .user-name').textContent = chatName;
+                
+                // Показываем уведомление
+                if (!this.querySelector('.verified-badge')) {
+                    showNotification(`Вы перешли в чат с ${chatName}`);
+                }
+            });
+        });
+        
+        // Функция показа уведомления
+        function showNotification(text) {
+            const notification = document.createElement('div');
+            notification.className = 'message message-other';
+            notification.innerHTML = `
+                <div class="message-text" style="text-align: center; font-style: italic;">${text}</div>
+                <div class="message-time">${getCurrentTime()}</div>
+            `;
+            
+            document.querySelector('.messages-container').appendChild(notification);
+            
+            // Прокрутка вниз
+            const messagesContainer = document.querySelector('.messages-container');
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        // Верификация пользователей
+        document.querySelectorAll('.verify-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const item = this.closest('.verification-item');
+                const userName = item.querySelector('.verification-name').textContent;
+                
+                // Добавляем значок верификации
+                const badge = document.createElement('span');
+                badge.className = 'verified-badge';
+                badge.innerHTML = '<i class="fas fa-check-circle"></i>';
+                item.querySelector('.verification-name').appendChild(badge);
+                
+                // Убираем кнопки
+                this.closest('.verification-actions').remove();
+                
+                // Обновляем статус
+                item.querySelector('.contact-status').textContent = 'Верифицирован';
+                
+                showNotification(`Аккаунт ${userName} верифицирован`);
+            });
+        });
+        
+        // Запуск звонка
+        document.querySelector('.call-btn').addEventListener('click', function() {
+            showNotification("Запуск группового звонка...");
+            
+            // Анимация кнопки
+            this.classList.remove('pulse');
+            setTimeout(() => {
+                this.classList.add('pulse');
+            }, 10);
+        });
+    </script>
+</body>
+</html>
